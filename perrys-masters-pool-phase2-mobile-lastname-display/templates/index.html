@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perry's Master Pool</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <header class="topbar shell">
+    <div>
+      <div class="eyebrow" id="year-label">Masters Pool</div>
+      <h1 id="pool-title">Perry's Master Pool</h1>
+      <p class="subtle" id="public-note">Projected standings refresh every 5 minutes when a live provider is connected.</p>
+    </div>
+    <div class="status-pills">
+      <span class="status-pill" id="lock-pill">Entries Open</span>
+      <span class="status-pill" id="refresh-pill">Last refreshed: Never</span>
+      <button id="admin-toggle-btn" class="ghost-btn">Admin</button>
+    </div>
+  </header>
+
+  <nav class="tabs shell">
+    <button class="tab-btn active" data-tab="entry-tab">Enter Team</button>
+    <button class="tab-btn" data-tab="leaderboard-tab">Leaderboard</button>
+    <button class="tab-btn" data-tab="help-tab">How It Works</button>
+  </nav>
+
+  <main class="shell">
+    <section id="entry-tab" class="tab-panel active">
+      <div class="card intro-card">
+        <h2>Build a team of 5</h2>
+        <p>Choose any 5 golfers from the current Masters field. Once you pick a golfer in one slot, that golfer disappears from the remaining dropdowns so duplicate picks are impossible inside the same entry.</p>
+      </div>
+
+      <form id="team-form" class="card form-card">
+        <label>
+          Team Name
+          <input id="team-name" type="text" maxlength="80" placeholder="Example: Amen Corner Money" required />
+        </label>
+
+        <div class="field-grid" id="golfer-fields"></div>
+
+        <div class="button-row">
+          <button class="primary" type="submit">Submit Team</button>
+          <button class="secondary" id="clear-form-btn" type="button">Clear Form</button>
+        </div>
+
+        <div id="entry-message" class="message hidden"></div>
+      </form>
+    </section>
+
+    <section id="leaderboard-tab" class="tab-panel">
+      <div class="card summary-card leaderboard-summary-card">
+        <div class="summary-copy">
+          <h2>Leaderboard</h2>
+          <p class="subtle" id="mode-label">Showing projected standings</p>
+        </div>
+        <div class="summary-grid leaderboard-summary-grid">
+          <div class="metric-item"><strong>Entry Fee</strong><span id="entry-fee-display">$0.00</span></div>
+          <div class="metric-item"><strong>Total Entries</strong><span id="entry-count-display">0</span></div>
+          <div class="metric-item"><strong>Total Pool</strong><span id="pool-total-display">$0.00</span></div>
+          <div class="metric-item highlight"><strong>Winner Receives</strong><span id="winner-display">$0.00</span></div>
+        </div>
+      </div>
+
+      <div class="card filters-card">
+        <label>
+          Search Team
+          <input id="team-search" type="text" placeholder="Search by team name" />
+        </label>
+        <label>
+          Search Golfer
+          <input id="golfer-search" type="text" placeholder="Search by golfer name" />
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="board-meta">
+          <span><strong>Last refreshed:</strong> <span id="last-updated-display">Never</span></span>
+        </div>
+        <div class="table-wrap">
+          <table class="leaderboard-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Team</th>
+                <th>Golfers</th>
+                <th>Golfer Winnings</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="help-tab" class="tab-panel">
+      <div class="card help-grid">
+        <div>
+          <h3>Entry Rules</h3>
+          <ul>
+            <li>Unlimited team entries are allowed.</li>
+            <li>No duplicate golfer inside the same team.</li>
+            <li>No duplicate full 5-golfer team combination across the pool.</li>
+            <li>Team names auto-number if repeated.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Scoring Rules</h3>
+          <ul>
+            <li>All 5 golfers count.</li>
+            <li>Scoring uses actual Masters prize money.</li>
+            <li>Projected standings are based on current leaderboard position mapped to the payout table.</li>
+            <li>Final standings go live only after admin confirmation.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="admin-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal="true"></div>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>Admin</h2>
+        <button class="ghost-btn" data-close-modal="true">Close</button>
+      </div>
+
+      <div id="admin-login-card" class="card compact-card">
+        <label>
+          Password
+          <input id="admin-password-input" type="password" placeholder="Enter admin password" />
+        </label>
+        <div class="button-row">
+          <button id="admin-login-btn" class="primary">Login</button>
+        </div>
+        <div id="admin-login-message" class="message hidden"></div>
+      </div>
+
+      <div id="admin-panel" class="hidden">
+        <div class="card compact-card">
+          <div class="button-row spread-row">
+            <div>
+              <h3>Settings</h3>
+              <p class="subtle">Simple admin control panel for the hosted version.</p>
+            </div>
+            <button id="admin-logout-btn" class="secondary">Logout</button>
+          </div>
+          <div class="admin-grid">
+            <label>
+              Pool Name
+              <input id="admin-pool-name" type="text" maxlength="80" />
+            </label>
+            <label>
+              Year Label
+              <input id="admin-year-label" type="text" maxlength="40" />
+            </label>
+            <label>
+              Entry Fee
+              <input id="admin-entry-fee" type="number" min="0" step="0.01" />
+            </label>
+            <label>
+              Lock Time
+              <input id="admin-lock-time" type="datetime-local" />
+            </label>
+            <label>
+              Admin Password
+              <input id="admin-password-setting" type="text" />
+            </label>
+            <label>
+              Finalized
+              <select id="admin-finalized">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            Public Note
+            <textarea id="admin-public-note" rows="3"></textarea>
+          </label>
+          <div class="button-row">
+            <button id="save-settings-btn" class="primary">Save Settings</button>
+            <button id="manual-refresh-btn" class="secondary">Refresh Live Feed</button>
+            <button id="confirm-final-btn" class="secondary">Confirm Final</button>
+            <button id="reset-btn" class="danger">Reset to Seed Data</button>
+          </div>
+        </div>
+
+        <div class="card compact-card">
+          <h3>Masters Field</h3>
+          <p class="subtle">Paste one golfer per line. The public entry form only uses this list.</p>
+          <textarea id="players-text" rows="10"></textarea>
+          <div class="button-row">
+            <button id="save-players-btn" class="primary">Save Field</button>
+          </div>
+        </div>
+
+        <div class="card compact-card">
+          <h3>Payout Table</h3>
+          <p class="subtle">Paste CSV rows in the format position,amount. This is the easiest annual update path.</p>
+          <textarea id="payouts-text" rows="10"></textarea>
+          <div class="button-row">
+            <button id="save-payouts-btn" class="primary">Save Payout Table</button>
+          </div>
+        </div>
+
+        <div class="card compact-card">
+          <h3>Leaderboard Import</h3>
+          <p class="subtle">For testing or fallback, paste CSV with player,pos and optional official_amount,status.</p>
+          <textarea id="leaderboard-text" rows="12"></textarea>
+          <div class="button-row">
+            <button id="save-leaderboard-btn" class="primary">Import Leaderboard</button>
+          </div>
+        </div>
+
+        <div class="card compact-card">
+          <h3>Final Payout Overrides</h3>
+          <div class="table-wrap small-wrap">
+            <table class="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>Player</th>
+                  <th>Pos</th>
+                  <th>Projected</th>
+                  <th>Override</th>
+                </tr>
+              </thead>
+              <tbody id="overrides-body"></tbody>
+            </table>
+          </div>
+          <div class="button-row">
+            <button id="save-overrides-btn" class="primary">Save Overrides</button>
+          </div>
+        </div>
+
+        <div class="card compact-card">
+          <h3>Entries</h3>
+          <div class="table-wrap small-wrap">
+            <table class="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>Team</th>
+                  <th>Golfers</th>
+                  <th>Submitted</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="entries-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <template id="golfer-select-template">
+    <label>
+      Golfer <span class="slot-number"></span>
+      <select class="golfer-select"></select>
+    </label>
+  </template>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
